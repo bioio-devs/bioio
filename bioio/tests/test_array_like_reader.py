@@ -1139,3 +1139,55 @@ def test_bioimage_from_array(
             dict,
         ),
     )
+
+
+def test_arraylike_reader_preserves_existing_xarray_dims_without_channel() -> None:
+    arr = xr.DataArray(np.zeros((2, 4, 5, 6)), dims=["T", "Z", "Y", "X"])
+    reader = ArrayLikeReader(arr)
+    assert reader.dims.order == "TZYX"
+    assert reader.channel_names is None
+
+    img = BioImage(arr)
+    assert img.shape == (2, 1, 4, 5, 6)
+    assert img.channel_names == ["Channel:0:0"]
+    assert img.xarray_dask_data.shape == (2, 1, 4, 5, 6)
+
+
+def test_arraylike_reader_uses_xarray_channel_dim_for_3d_cyx() -> None:
+    arr = xr.DataArray(np.zeros((3, 4, 5)), dims=["C", "Y", "X"])
+    img = BioImage(arr)
+    assert img.dims.order == "TCZYX"
+    assert img.shape == (1, 3, 1, 4, 5)
+    assert img.channel_names == ["Channel:0:0", "Channel:0:1", "Channel:0:2"]
+    assert img.xarray_dask_data.shape == (1, 3, 1, 4, 5)
+
+    arr_named = xr.DataArray(np.zeros((3, 4, 5)), dims=["C", "Y", "X"])
+    img_named = BioImage(arr_named, channel_names=["DAPI", "GFP", "RFP"])
+    assert img_named.channel_names == ["DAPI", "GFP", "RFP"]
+
+
+def test_arraylike_reader_uses_xarray_channel_axis_for_non_default_4d_order() -> None:
+    arr = xr.DataArray(np.zeros((4, 3, 5, 6)), dims=["Z", "C", "Y", "X"])
+    reader = ArrayLikeReader(arr)
+    assert reader.dims.order == "ZCYX"
+    assert reader.channel_names == ["Channel:0:0", "Channel:0:1", "Channel:0:2"]
+
+    arr_named = xr.DataArray(np.zeros((4, 3, 5, 6)), dims=["Z", "C", "Y", "X"])
+    reader_named = ArrayLikeReader(arr_named, channel_names=["A", "B", "C"])
+    assert reader_named.channel_names == ["A", "B", "C"]
+
+
+def test_arraylike_reader_ignores_dim_order_for_labeled_xarray_and_high_ndim() -> None:
+    arr_4d = xr.DataArray(np.zeros((2, 4, 5, 6)), dims=["T", "Z", "Y", "X"])
+    arr_3d = np.zeros((3, 5, 6))
+    reader = ArrayLikeReader([arr_4d, arr_3d], dim_order="CYX")
+    assert reader.dims.order == "TZYX"
+    assert reader.channel_names is None
+    reader.set_scene(1)
+    assert reader.dims.order == "CYX"
+    assert reader.channel_names == ["Channel:1:0", "Channel:1:1", "Channel:1:2"]
+
+    arr_7d = xr.DataArray(np.zeros((1, 2, 1, 1, 2, 3, 4)), dims=list("ABTCZYX"))
+    reader_7d = ArrayLikeReader(arr_7d)
+    assert reader_7d.dims.order == "ABTCZYX"
+    assert reader_7d.channel_names == ["Channel:0:0"]

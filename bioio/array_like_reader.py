@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import dask.array as da
 import numpy as np
@@ -239,34 +239,35 @@ class ArrayLikeReader(Reader):
         self._all_scenes = image
 
         # Validate and store dims
-        self._scene_dims_list = []
+        self._scene_dims_list: List[Sequence[str]] = []
         for i, dims_string in enumerate(dim_order):
             this_scene = self._all_scenes[i]
+            # Keep non-default xarray dims as-is (ignoring dim_order)
+            if isinstance(this_scene, xr.DataArray) and (
+                not this_scene.dims or this_scene.dims[0] != "dim_0"
+            ):
+                self._scene_dims_list.append(tuple(str(d) for d in this_scene.dims))
+                continue
+
             # Provided None, guess
             if dims_string is None:
+                guessed_dims = self._guess_dim_order(this_scene.shape)
                 # Get dims from xarray
                 if isinstance(this_scene, xr.DataArray):
                     # Guess for xarray when they guessed
                     # http://xarray.pydata.org/en/stable/data-structures.html?highlight=dim_n#creating-a-dataarray
                     # See "dim_N"
-                    if this_scene.dims[0] == "dim_0":
-                        log.debug(
-                            "Overrode the default xarray dimensions for AICSImage "
-                            "guessed dimensions."
-                        )
-                        # Rename the dimensions from "dim_N" to just the guess dim
-                        # Update scene list in place
-                        self._all_scenes[i] = this_scene.rename(
-                            {
-                                f"dim_{d_index}": d
-                                for d_index, d in enumerate(
-                                    self._guess_dim_order(this_scene.shape)
-                                )
-                            }
-                        )
+                    log.debug(
+                        "Overrode the default xarray dimensions for AICSImage "
+                        "guessed dimensions."
+                    )
+                    # Rename the dimensions from "dim_N" to just the guess dim
+                    # Update scene list in place
+                    self._all_scenes[i] = this_scene.rename(
+                        {f"dim_{d_index}": d for d_index, d in enumerate(guessed_dims)}
+                    )
 
-                # Guess for non xarray data
-                self._scene_dims_list.append(self._guess_dim_order(this_scene.shape))
+                self._scene_dims_list.append(guessed_dims)
 
             # Provided Some, validate
             else:
@@ -276,19 +277,18 @@ class ArrayLikeReader(Reader):
                         # Guess for xarray when they guessed
                         # http://xarray.pydata.org/en/stable/data-structures.html?highlight=dim_n#creating-a-dataarray
                         # See "dim_N"
-                        if this_scene.dims[0] == "dim_0":
-                            log.debug(
-                                "Overrode the default xarray dimensions for AICSImage "
-                                "provided dimensions."
-                            )
-                            # Rename the dimensions from "dim_N" to just the guess dim
-                            # Update scene list in place
-                            self._all_scenes[i] = this_scene.rename(
-                                {
-                                    f"dim_{d_index}": d
-                                    for d_index, d in enumerate(dims_string)
-                                }
-                            )
+                        log.debug(
+                            "Overrode the default xarray dimensions for AICSImage "
+                            "provided dimensions."
+                        )
+                        # Rename the dimensions from "dim_N" to just the guess dim
+                        # Update scene list in place
+                        self._all_scenes[i] = this_scene.rename(
+                            {
+                                f"dim_{d_index}": d
+                                for d_index, d in enumerate(dims_string)
+                            }
+                        )
 
                     self._scene_dims_list.append(dims_string)
                 else:

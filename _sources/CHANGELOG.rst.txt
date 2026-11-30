@@ -2,6 +2,13 @@ Changelog
 =========
 
 
+v4.0.0 (2026-11-30)
+-------------------
+- Admin: bump bioio-base to 4.0.1 [Brian Whitney, Claude Sonnet 5.5]
+- Drop Python 3.10 support [Brian Whitney, Claude Sonnet 5.5]
+- Add Python 3.14 and 3.15 support [Brian Whitney, Claude Sonnet 5.5]
+
+
 v3.7.1 (2026-11-09)
 -------------------
 - Admin: move fsspec[http] to core dependencies [Brian Whitney, Claude

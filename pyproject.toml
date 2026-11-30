@@ -13,7 +13,7 @@ name = "bioio"
 description = "Image reading, metadata management, and image writing for Microscopy images in Python"
 keywords = []
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "BSD License" }
 authors = [
   { email = "evamaxfieldbrown@gmail.com", name = "Eva Maxfield Brown" },
@@ -22,16 +22,17 @@ authors = [
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Natural Language :: English",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
 ]
 dynamic = ["version"]
 dependencies = [
   # We always pin a specific version of bioio-base with
   # each release so that we avoid bioio + bioio-base misalignment.
-  "bioio-base~=3.6.0",
+  "bioio-base~=4.0.1",
   "dask[array]>=2021.4.1",
   "fsspec[http]>=2022.8.0",
   "numpy>=1.21.0",
@@ -90,7 +91,7 @@ exclude = ["docs*", "tests*", "*.tests", "*.tests.*"]
 # tools
 [tool.ruff]
 line-length = 88
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]

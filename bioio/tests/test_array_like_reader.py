@@ -15,7 +15,7 @@ from ..bio_image import BioImage
 
 
 @pytest.mark.parametrize("has_unprocessed_metadata", [False, True])
-def test_rewrap_xarray_preserves_metadata(has_unprocessed_metadata):
+def test_rewrap_xarray_preserves_metadata(has_unprocessed_metadata: bool) -> None:
     metadata = {"instrument": "microscope"}
     key = constants.METADATA_UNPROCESSED
     attrs = {key: metadata} if has_unprocessed_metadata else metadata

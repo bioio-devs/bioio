@@ -428,3 +428,19 @@ def test_http_url_unsupported_by_directory_image_plugins_raises(
     # Act / Assert
     with pytest.raises(exceptions.UnsupportedFileFormatError):
         BioImage.determine_plugin("http://127.0.0.1:9/myplate")
+
+
+@pytest.mark.parametrize("lazy", [False, True])
+@pytest.mark.parametrize("time_selection", [slice(1, None), [0, 0]])
+def test_selection_on_standardized_time_axis(
+    lazy: bool, time_selection: slice | list[int]
+) -> None:
+    pixels = np.arange(12).reshape(3, 4)
+    image = BioImage(pixels)
+    if lazy:
+        result = image.get_image_dask_data("TYX", T=time_selection, X=slice(1, 3))
+        actual = result.compute()
+    else:
+        actual = image.get_image_data("TYX", T=time_selection, X=slice(1, 3))
+
+    np.testing.assert_array_equal(actual, pixels[None, :, 1:3][time_selection])

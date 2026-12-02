@@ -4,7 +4,19 @@
 import logging
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Type, Union, get_args
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    List,
+    Optional,
+    Sequence,
+    Tuple,
+    Type,
+    TypeVar,
+    Union,
+    get_args,
+)
 
 import bioio_base as biob
 import dask.array as da
@@ -26,6 +38,8 @@ from .plugins import (
 ###############################################################################
 
 log = logging.getLogger(__name__)
+
+_ArrayT = TypeVar("_ArrayT", np.ndarray, da.Array)
 
 ###############################################################################
 
@@ -835,6 +849,30 @@ class BioImage(biob.image_container.ImageContainer):
 
         return self._dims
 
+    def _read_standard_selection(
+        self, read: Callable[..., _ArrayT], order: str, kwargs: Dict[str, Any]
+    ) -> _ArrayT:
+        # Validate against the standardized image, including its padded axes.
+        specs, _ = biob.transforms.compute_dim_specs(
+            self.dims.shape, self.dims.order, order, **kwargs
+        )
+        native_dims = self.reader.dims.order
+        padded = {
+            dim: spec
+            for dim, spec in zip(self.dims.order, specs)
+            if dim in kwargs and dim not in native_dims
+        }
+        if not padded:
+            return read(order, **kwargs)
+
+        # The reader can crop native axes before padding to the requested order.
+        # Apply selections on retained singleton axes after they exist.
+        data = read(
+            order, **{dim: value for dim, value in kwargs.items() if dim not in padded}
+        )
+        index = tuple(padded.get(dim, slice(None)) for dim in order)
+        return data[index]
+
     def get_image_dask_data(
         self, dimension_order_out: Optional[str] = None, **kwargs: Any
     ) -> da.Array:
@@ -912,13 +950,9 @@ class BioImage(biob.image_container.ImageContainer):
             and not self._is_stitching_mosaic
             and set(self.reader.dims.order) <= set(self.dims.order)
         ):
-            biob.transforms.compute_dim_specs(
-                self.dims.shape,
-                self.dims.order,
-                dimension_order_out,
-                **kwargs,
+            return self._read_standard_selection(
+                self.reader.get_image_dask_data, dimension_order_out, kwargs
             )
-            return self.reader.get_image_dask_data(dimension_order_out, **kwargs)
 
         # Otherwise reshape/slice the delayed image.
         return biob.transforms.reshape_data(
@@ -1005,13 +1039,9 @@ class BioImage(biob.image_container.ImageContainer):
             and not self._is_stitching_mosaic
             and set(self.reader.dims.order) <= set(self.dims.order)
         ):
-            biob.transforms.compute_dim_specs(
-                self.dims.shape,
-                self.dims.order,
-                dimension_order_out,
-                **kwargs,
+            return self._read_standard_selection(
+                self.reader.get_image_data, dimension_order_out, kwargs
             )
-            return self.reader.get_image_data(dimension_order_out, **kwargs)
 
         # Otherwise read the full image and reshape/slice it.
         return biob.transforms.reshape_data(

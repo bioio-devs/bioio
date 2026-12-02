@@ -1139,3 +1139,40 @@ def test_bioimage_from_array(
             dict,
         ),
     )
+
+
+@pytest.mark.parametrize(
+    ("dim_order", "shape", "names"),
+    [
+        ("YX", (2, 3), ["Channel:0:0"]),
+        ("CYX", (2, 3, 4), ["Channel:0:0", "Channel:0:1"]),
+    ],
+)
+def test_single_array_scene_list(
+    dim_order: str, shape: tuple[int, ...], names: list[str]
+) -> None:
+    pixels = np.arange(np.prod(shape)).reshape(shape)
+    image = BioImage([pixels], dim_order=dim_order)
+
+    assert image.scenes == ("Image:0",)
+    assert image.channel_names == names
+    np.testing.assert_array_equal(image.get_image_data(dim_order), pixels)
+
+
+@pytest.mark.parametrize("as_scene_list", [False, True])
+def test_integer_channel_names(as_scene_list: bool) -> None:
+    pixels = np.arange(24).reshape(2, 3, 4)
+    image = BioImage(
+        [pixels] if as_scene_list else pixels, dim_order="CYX", channel_names=[0, 1]
+    )
+
+    assert image.channel_names == [0, 1]
+    np.testing.assert_array_equal(image.get_image_data("CYX"), pixels)
+
+
+def test_single_array_scene_list_keeps_existing_null_channel_label() -> None:
+    pixels = np.arange(12).reshape(1, 3, 4)
+    image = BioImage([pixels], dim_order="CYX")
+
+    assert image.channel_names == [None]
+    np.testing.assert_array_equal(image.get_image_data("CYX"), pixels)

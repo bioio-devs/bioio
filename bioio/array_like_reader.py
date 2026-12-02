@@ -215,10 +215,13 @@ class ArrayLikeReader(Reader):
 
         # If metadata is attached as singles
         # but many scenes provided, expand
+        single_scene_list_defaults = (
+            isinstance(image, list) and len(image) == 1 and channel_names is None
+        )
         if isinstance(image, list):
             if dim_order is None or isinstance(dim_order, str):
                 dim_order = [dim_order for i in range(len(image))]  # type: ignore
-            if channel_names is None or isinstance(channel_names[0], str):
+            if channel_names is not None and isinstance(channel_names[0], str):
                 channel_names = [  # type: ignore
                     channel_names for i in range(len(image))
                 ]
@@ -229,7 +232,7 @@ class ArrayLikeReader(Reader):
         if not isinstance(dim_order, list):
             dim_order = [dim_order]  # type: ignore
         if channel_names is None:
-            channel_names = [channel_names]  # type: ignore
+            channel_names = [None] * len(image)  # type: ignore
         # Also wrap the channel names list if they were provided
         # but only a single scene was
         elif len(image) == 1 and not isinstance(channel_names[0], list):
@@ -310,6 +313,12 @@ class ArrayLikeReader(Reader):
             # Create channel names is needed
             if DimensionNames.Channel in this_scene_dims:
                 channel_dim_index = this_scene_dims.index(DimensionNames.Channel)
+                # A one-item scene list with one C already exposed a null label.
+                if (
+                    single_scene_list_defaults
+                    and this_scene.shape[channel_dim_index] == 1
+                ):
+                    this_scene_channel_names = [None]  # type: ignore[list-item]
 
                 # Handle xarray missing channel names
                 if isinstance(this_scene, xr.DataArray):

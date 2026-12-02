@@ -14,6 +14,17 @@ from ..array_like_reader import ArrayLikeReader
 from ..bio_image import BioImage
 
 
+def test_supplied_pixel_sizes_survive_scene_changes() -> None:
+    pixels = np.arange(12).reshape(2, 2, 3)
+    image = BioImage([pixels, pixels + 12], physical_pixel_sizes=[2.0, 0.5, 0.25])
+
+    for scene in (0, 1, 0):
+        image.set_scene(scene)
+        assert image.physical_pixel_sizes == (2.0, 0.5, 0.25)
+        assert (image.scale.Z, image.scale.Y, image.scale.X) == (2.0, 0.5, 0.25)
+        np.testing.assert_array_equal(image.get_image_data("ZYX"), pixels + 12 * scene)
+
+
 @pytest.mark.parametrize(
     "image, "
     "dim_order, "

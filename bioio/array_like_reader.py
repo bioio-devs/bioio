@@ -421,14 +421,16 @@ class ArrayLikeReader(Reader):
                     )
                 )
 
+        # Constructor calibration applies to every scene. Reader clears its
+        # per-scene metadata cache when the active scene changes.
         if isinstance(physical_pixel_sizes, PhysicalPixelSizes):
-            self._physical_pixel_sizes = physical_pixel_sizes
+            self._array_pixel_sizes = physical_pixel_sizes
         elif isinstance(physical_pixel_sizes, (list, tuple)):
-            self._physical_pixel_sizes = PhysicalPixelSizes(*physical_pixel_sizes)
+            self._array_pixel_sizes = PhysicalPixelSizes(*physical_pixel_sizes)
         elif isinstance(physical_pixel_sizes, dict):
-            self._physical_pixel_sizes = PhysicalPixelSizes(**physical_pixel_sizes)
+            self._array_pixel_sizes = PhysicalPixelSizes(**physical_pixel_sizes)
         else:
-            self._physical_pixel_sizes = None
+            self._array_pixel_sizes = None
 
     @property
     def scenes(self) -> Tuple[str, ...]:
@@ -461,7 +463,7 @@ class ArrayLikeReader(Reader):
         We currently do not handle unit attachment to these values. Please see the file
         metadata for unit information.
         """
-        return self._physical_pixel_sizes
+        return self._array_pixel_sizes
 
 
 class ArrayLikeReaderMetadata(ReaderMetadata):

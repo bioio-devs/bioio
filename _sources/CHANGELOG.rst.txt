@@ -2,6 +2,15 @@ Changelog
 =========
 
 
+v4.0.2 (2026-12-10)
+-------------------
+
+Fix
+~~~
+- Bugfix: exclude scripts from package discovery [Brian Whitney, Claude
+  Sonnet 5.5]
+
+
 v4.0.1 (2026-12-02)
 -------------------
 

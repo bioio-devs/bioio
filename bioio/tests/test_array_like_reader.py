@@ -1180,7 +1180,10 @@ def test_arraylike_reader_uses_xarray_channel_axis_for_non_default_4d_order() ->
 def test_arraylike_reader_ignores_dim_order_for_labeled_xarray_and_high_ndim() -> None:
     arr_4d = xr.DataArray(np.zeros((2, 4, 5, 6)), dims=["T", "Z", "Y", "X"])
     arr_3d = np.zeros((3, 5, 6))
-    reader = ArrayLikeReader([arr_4d, arr_3d], dim_order="CYX")
+    with pytest.raises(ValueError, match="Provided dimension string"):
+        ArrayLikeReader([arr_4d, arr_3d], dim_order="CYX")
+
+    reader = ArrayLikeReader([arr_4d, arr_3d], dim_order=["CZYX", "CYX"])
     assert reader.dims.order == "TZYX"
     assert reader.channel_names is None
     reader.set_scene(1)

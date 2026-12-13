@@ -48,6 +48,7 @@ class ArrayLikeReader(Reader):
         A string of dimensions to be applied to all array(s) or a
         list of string dimension names to be mapped onto the list of arrays
         provided to image. I.E. "TYX".
+        Each provided string must have as many characters as its array has axes.
         Default: None (guess dimensions for single array or multiple arrays)
 
     channel_names: Optional[Union[List[str], List[List[str]]]]
@@ -242,7 +243,15 @@ class ArrayLikeReader(Reader):
         self._scene_dims_list: List[Sequence[str]] = []
         for i, dims_string in enumerate(dim_order):
             this_scene = self._all_scenes[i]
-            # Keep non-default xarray dims as-is (ignoring dim_order)
+            if dims_string is not None and len(dims_string) != this_scene.ndim:
+                raise ValueError(
+                    "Provided dimension string does not have the same amount of "
+                    "dimensions as the matching provided array. "
+                    f"Provided array shape: {this_scene.shape}, "
+                    f"Provided dimension string: {dims_string}"
+                )
+
+            # Keep non-default xarray dims as-is.
             if isinstance(this_scene, xr.DataArray) and (
                 not this_scene.dims or this_scene.dims[0] != "dim_0"
             ):
@@ -269,35 +278,17 @@ class ArrayLikeReader(Reader):
 
                 self._scene_dims_list.append(guessed_dims)
 
-            # Provided Some, validate
             else:
-                if len(dims_string) == len(this_scene.shape):
-                    # Update dims for xarray
-                    if isinstance(this_scene, xr.DataArray):
-                        # Guess for xarray when they guessed
-                        # http://xarray.pydata.org/en/stable/data-structures.html?highlight=dim_n#creating-a-dataarray
-                        # See "dim_N"
-                        log.debug(
-                            "Overrode the default xarray dimensions for AICSImage "
-                            "provided dimensions."
-                        )
-                        # Rename the dimensions from "dim_N" to just the guess dim
-                        # Update scene list in place
-                        self._all_scenes[i] = this_scene.rename(
-                            {
-                                f"dim_{d_index}": d
-                                for d_index, d in enumerate(dims_string)
-                            }
-                        )
-
-                    self._scene_dims_list.append(dims_string)
-                else:
-                    raise ValueError(
-                        f"Provided dimension string does not have the same amount of "
-                        f"dimensions as the matching provided array. "
-                        f"Provided array shape: {this_scene.shape}, "
-                        f"Provided dimension string: {dims_string}"
+                if isinstance(this_scene, xr.DataArray):
+                    log.debug(
+                        "Overrode the default xarray dimensions for AICSImage "
+                        "provided dimensions."
                     )
+                    self._all_scenes[i] = this_scene.rename(
+                        {f"dim_{d_index}": d for d_index, d in enumerate(dims_string)}
+                    )
+
+                self._scene_dims_list.append(dims_string)
 
         # Validate and store channel_names
         self._scene_channel_names = []

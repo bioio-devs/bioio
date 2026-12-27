@@ -428,3 +428,49 @@ def test_http_url_unsupported_by_directory_image_plugins_raises(
     # Act / Assert
     with pytest.raises(exceptions.UnsupportedFileFormatError):
         BioImage.determine_plugin("http://127.0.0.1:9/myplate")
+
+
+def test_bioimage_save_restores_current_scene(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saved: dict[str, object] = {}
+
+    class FakeWriter:
+        @staticmethod
+        def save(**kwargs: object) -> None:
+            saved.update(kwargs)
+
+    class FakeDims:
+        order = "TCZYX"
+
+    class FakeReader:
+        scenes = ("Scene:0", "Scene:1", "Scene:2")
+        current_scene = "Scene:0"
+
+        def set_scene(self, scene: str) -> None:
+            self.current_scene = scene
+
+        monkeypatch.setattr("bioio.writers.OmeTiffWriter", FakeWriter)
+        monkeypatch.setattr(
+            BioImage, "dask_data", property(lambda self: object())
+        )
+        monkeypatch.setattr(BioImage, "dims", property(lambda self: FakeDims()))
+        monkeypatch.setattr(
+            BioImage, "channel_names", property(lambda self: ["channel"])
+        )
+        monkeypatch.setattr(
+            BioImage, "physical_pixel_sizes", property(lambda self: (1, 1, 1))
+        )
+    
+        img = object.__new__(BioImage)
+        img._reader = FakeReader()  # type: ignore[assignment]
+        img._plugin = None
+        img._reconstruct_mosaic = True
+        img._xarray_dask_data = None
+        img._xarray_data = None
+        img._dims = None
+    
+        img.save("out.ome.tiff", select_scenes=["Scene:1", "Scene:2"])
+    
+        assert saved["image_name"] == ["Scene:1", "Scene:2"]
+        assert img.current_scene == "Scene:0"

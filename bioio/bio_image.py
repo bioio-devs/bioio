@@ -1394,27 +1394,31 @@ class BioImage(biob.image_container.ImageContainer):
         # Get selected scenes / handle None scenes
         if select_scenes is None:
             select_scenes = self.scenes
-
-        # Iter through scenes to get data
-        for scene in select_scenes:
-            self.set_scene(scene)
-
-            # Append this scene details
-            datas.append(self.dask_data)
-            dim_orders.append(self.dims.order)
-            channel_names.append(self.channel_names)
-            image_names.append(self.current_scene)
-            physical_pixel_sizes.append(self.physical_pixel_sizes)
-
-        # Save all selected scenes
-        OmeTiffWriter.save(
-            data=datas,
-            uri=uri,
-            dim_order=dim_orders,
-            channel_names=channel_names,
-            image_name=image_names,
-            physical_pixel_sizes=physical_pixel_sizes,
-        )
+            original_scene = self.current_scene
+            try:
+            # Iter through scenes to get data
+            for scene in select_scenes:
+                self.set_scene(scene)
+    
+                # Append this scene details
+                datas.append(self.dask_data)
+                dim_orders.append(self.dims.order)
+                channel_names.append(self.channel_names)
+                image_names.append(self.current_scene)
+                physical_pixel_sizes.append(self.physical_pixel_sizes)
+    
+            # Save all selected scenes
+            OmeTiffWriter.save(
+                data=datas,
+                uri=uri,
+                dim_order=dim_orders,
+                channel_names=channel_names,
+                image_name=image_names,
+                physical_pixel_sizes=physical_pixel_sizes,
+            )
+finally:
+        if self.current_scene != original_scene:
+                self.set_scene(original_scene)
 
     def __str__(self) -> str:
         """
